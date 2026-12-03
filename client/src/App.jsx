@@ -1,56 +1,92 @@
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 
 import TaskForm from "./components/TaskForm";
 import TaskList from "./components/TaskList";
 import FilterBar from "./components/FilterBar";
 
+import {
+  getTasks,
+  addTask as createTask,
+  updateTask,
+  deleteTask as removeTask,
+} from "./services/api";
+
 import "./App.css";
 
 function App() {
-  const [tasks, setTasks] = useState([
-    {
-      id: 1,
-      title: "Learn React",
-      description: "Practice React components",
-      status: "pending",
-    },
-    {
-      id: 2,
-      title: "Complete assignment",
-      description: "Finish Day 1 tasks",
-      status: "completed",
-    },
-  ]);
-
+  const [tasks, setTasks] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Fetch tasks from the database when the page loads
+  useEffect(() => {
+    const fetchTasks = async () => {
+      try {
+        const response = await getTasks();
+        setTasks(response.data);
+      } catch (error) {
+        console.error("Error fetching tasks:", error);
+        setError("Could not load tasks. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTasks();
+  }, []);
 
   // Add a task
-  const addTask = (newTask) => {
-    setTasks((prevTasks) => [...prevTasks, newTask]);
+  const addTask = async (newTask) => {
+    try {
+      const response = await createTask(newTask);
+      setTasks((prevTasks) => [...prevTasks, response.data]);
+      setError("");
+    } catch (error) {
+      console.error("Error adding task:", error);
+      setError("Could not add task. Please try again.");
+    }
   };
 
   // Delete a task
-  const deleteTask = (id) => {
-    setTasks((prevTasks) =>
-      prevTasks.filter((task) => task.id !== id)
-    );
+  const deleteTask = async (id) => {
+    try {
+      await removeTask(id);
+      setTasks((prevTasks) =>
+        prevTasks.filter((task) => task.id !== id)
+      );
+      setError("");
+    } catch (error) {
+      console.error("Error deleting task:", error);
+      setError("Could not delete task. Please try again.");
+    }
   };
 
   // Change task status
-  const toggleTask = (id) => {
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task.id === id
-          ? {
-              ...task,
-              status:
-                task.status === "pending"
-                  ? "completed"
-                  : "pending",
-            }
-          : task
-      )
-    );
+  const toggleTask = async (id) => {
+    const task = tasks.find((task) => task.id === id);
+
+    if (!task) return;
+
+    const newStatus =
+      task.status === "pending" ? "completed" : "pending";
+
+    try {
+      const response = await updateTask(id, {
+        status: newStatus,
+      });
+
+      setTasks((prevTasks) =>
+        prevTasks.map((task) =>
+          task.id === id ? response.data : task
+        )
+      );
+      setError("");
+    } catch (error) {
+      console.error("Error updating task:", error);
+      setError("Could not update task. Please try again.");
+    }
   };
 
   // Filter tasks
@@ -67,18 +103,26 @@ function App() {
         Organize your work, one task at a time.
       </p>
 
-      <TaskForm onAddTask={addTask} />
+      {error && <p className="error">{error}</p>}
 
-      <FilterBar
-        filter={filter}
-        setFilter={setFilter}
-      />
+      {loading ? (
+        <p>Loading tasks...</p>
+      ) : (
+        <>
+          <TaskForm onAddTask={addTask} />
 
-      <TaskList
-        tasks={filteredTasks}
-        onDeleteTask={deleteTask}
-        onToggleTask={toggleTask}
-      />
+          <FilterBar
+            filter={filter}
+            setFilter={setFilter}
+          />
+
+          <TaskList
+            tasks={filteredTasks}
+            onDeleteTask={deleteTask}
+            onToggleTask={toggleTask}
+          />
+        </>
+      )}
     </div>
   );
 }
