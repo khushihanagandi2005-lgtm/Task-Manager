@@ -58,15 +58,32 @@ app.get("/api/tasks/:id", async (req, res) => {
 app.post("/api/tasks", async (req, res) => {
   const { title, description } = req.body;
 
+  // Validate title
   if (typeof title !== "string" || !title.trim()) {
-    return res.status(400).json({ message: "Title is required" });
+    return res.status(400).json({
+      message: "Task title is required",
+    });
   }
 
-  if (
-    description !== undefined &&
-    typeof description !== "string"
-  ) {
-    return res.status(400).json({ message: "Invalid description" });
+  if (title.trim().length > 255) {
+    return res.status(400).json({
+      message: "Title cannot exceed 255 characters",
+    });
+  }
+
+  // Validate description
+  if (description !== undefined &&
+      typeof description !== "string") {
+    return res.status(400).json({
+      message: "Invalid description",
+    });
+  }
+
+
+  if (description && description.trim().length > 2000) {
+    return res.status(400).json({
+      message: "Description cannot exceed 2000 characters",
+    });
   }
 
   try {
@@ -80,10 +97,12 @@ app.post("/api/tasks", async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error("POST task error:", error.message);
-    res.status(500).json({ message: "Failed to create task" });
+
+    res.status(500).json({
+      message: "Failed to create task",
+    });
   }
 });
-
 // PUT - Update a task
 app.put("/api/tasks/:id", async (req, res) => {
   const id = Number(req.params.id);
@@ -107,6 +126,17 @@ app.put("/api/tasks/:id", async (req, res) => {
   ) {
     return res.status(400).json({ message: "Invalid description" });
   }
+  if (title !== undefined && title.trim().length > 255) {
+  return res.status(400).json({
+    message: "Title cannot exceed 255 characters",
+  });
+}
+
+if (description !== undefined && description.trim().length > 2000) {
+  return res.status(400).json({
+    message: "Description cannot exceed 2000 characters",
+  });
+}
 
   if (
     status !== undefined &&

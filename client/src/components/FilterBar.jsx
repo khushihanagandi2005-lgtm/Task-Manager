@@ -1,15 +1,24 @@
+
 function FilterBar({ filter, setFilter }) {
-  const filters = ["all", "pending", "completed"];
+  const filters = [
+    { label: "All Tasks", value: "all" },
+    { label: "Pending", value: "pending" },
+    { label: "Completed", value: "completed" },
+  ];
 
   return (
-    <div className="filter-bar">
+    <div className="filter-bar" role="group" aria-label="Filter tasks">
       {filters.map((item) => (
         <button
-          key={item}
-          className={filter === item ? "active" : ""}
-          onClick={() => setFilter(item)}
+          key={item.value}
+          type="button"
+          className={`filter-btn ${
+            filter === item.value ? "active" : ""
+          }`}
+          onClick={() => setFilter(item.value)}
+          aria-pressed={filter === item.value}
         >
-          {item.toUpperCase()}
+          {item.label}
         </button>
       ))}
     </div>

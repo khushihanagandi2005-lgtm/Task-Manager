@@ -1,8 +1,17 @@
+
 import TaskItem from "./TaskItem";
 
 function TaskList({ tasks, onDeleteTask, onToggleTask }) {
   if (tasks.length === 0) {
-    return <p className="empty-message">No tasks found.</p>;
+    return (
+      <div className="empty-state">
+        <div className="empty-state-icon">✦</div>
+        <h3>No tasks found</h3>
+        <p>
+          Nothing here right now. Add a new task to get started!
+        </p>
+      </div>
+    );
   }
 
   return (
